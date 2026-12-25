@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-type Tab = 'orders' | 'catalog' | 'rates' | 'users' | 'deposits';
+type Tab = 'orders' | 'catalog' | 'rates' | 'users' | 'deposits' | 'events';
 
 const STATUS_LABEL: Record<string, string> = {
   pending_payment: 'Esperando pago',
@@ -47,6 +47,11 @@ export default function AdminPage() {
   const [busyId, setBusyId] = useState('');
   const [loadingAdmin, setLoadingAdmin] = useState(false);
   const [monthFilter, setMonthFilter] = useState(''); // YYYY-MM or '' = all
+  const [banners, setBanners] = useState<any[]>([]);
+  const [bannerTitle, setBannerTitle] = useState('');
+  const [bannerDescription, setBannerDescription] = useState('');
+  const [bannerImage, setBannerImage] = useState('');
+  const [savingBanner, setSavingBanner] = useState(false);
 
   useEffect(() => {
     try {
@@ -147,6 +152,12 @@ export default function AdminPage() {
         if (!r.ok) throw new Error(d.error);
         setUsers(d.users || []);
       }
+      if (tab === 'events') {
+        const r = await fetch('/api/admin/banners', { headers: { 'x-admin-secret': secret.trim() } });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'No se pudieron cargar los eventos');
+        setBanners(d.banners || []);
+      }
       if (tab === 'deposits') {
         const r = await fetch('/api/admin/deposits', { headers: { 'x-admin-secret': secret.trim() } });
         const d = await r.json();
@@ -236,6 +247,7 @@ export default function AdminPage() {
     rates: 'Precios USD / TC',
     users: 'Usuarios / saldo',
     deposits: 'Depósitos USDT',
+    events: 'Eventos y carrusel',
   };
 
   return (
@@ -830,6 +842,79 @@ export default function AdminPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {tab === 'events' && (
+        <section>
+          <div className="panel">
+            <h2>Agregar evento al carrusel</h2>
+            <p className="muted">Selecciona una imagen desde tu celular. Se optimiza y se guarda en la base de datos; no necesitas editar código ni desplegar otra vez.</p>
+            <label>Título del evento</label>
+            <input value={bannerTitle} maxLength={90} onChange={(e) => setBannerTitle(e.target.value)} placeholder="Ej. Nuevo evento de Free Fire" />
+            <label>Descripción</label>
+            <textarea value={bannerDescription} maxLength={220} onChange={(e) => setBannerDescription(e.target.value)} placeholder="Texto breve que aparecerá sobre la imagen" />
+            <label>Imagen del evento</label>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              setError('');
+              try {
+                const bitmap = await createImageBitmap(file);
+                const scale = Math.min(1, 1440 / bitmap.width, 1000 / bitmap.height);
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error('No se pudo procesar la imagen');
+                ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                bitmap.close();
+                let quality = 0.84;
+                let data = canvas.toDataURL('image/webp', quality);
+                while (data.length > 2_300_000 && quality > 0.45) {
+                  quality -= 0.08;
+                  data = canvas.toDataURL('image/webp', quality);
+                }
+                if (data.length > 2_300_000) throw new Error('La imagen es demasiado grande. Prueba otra más pequeña.');
+                setBannerImage(data);
+                setNotice('Imagen lista para publicar');
+              } catch (err: any) {
+                setError(err.message || 'No se pudo procesar la imagen');
+              }
+            }} />
+            {bannerImage && <img src={bannerImage} alt="Vista previa del evento" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 14, marginTop: 10 }} />}
+            <button type="button" className="btn primary" disabled={savingBanner || !bannerTitle.trim() || !bannerImage} onClick={async () => {
+              setSavingBanner(true); setError(''); setNotice('');
+              try {
+                const r = await fetch('/api/admin/banners', {
+                  method: 'POST', headers: headers(),
+                  body: JSON.stringify({ title: bannerTitle, description: bannerDescription, image: bannerImage }),
+                });
+                const d = await r.json();
+                if (!r.ok) throw new Error(d.error || 'No se pudo publicar');
+                setBannerTitle(''); setBannerDescription(''); setBannerImage('');
+                setNotice('Evento publicado en el carrusel');
+                refresh();
+              } catch (err: any) { setError(err.message); }
+              finally { setSavingBanner(false); }
+            }}>{savingBanner ? 'Publicando…' : 'Publicar evento'}</button>
+            <p className="muted">Máximo 8 eventos. Formatos compatibles: JPG, PNG y WEBP; se convierten a WEBP para ahorrar espacio.</p>
+          </div>
+          <h2>Eventos publicados ({banners.length}/8)</h2>
+          {banners.map((b) => (
+            <div className="admin-card" key={b.id} style={{ display: 'grid', gap: 8 }}>
+              <strong>{b.title}</strong>
+              <div className="muted">{b.description}</div>
+              <button type="button" className="btn" onClick={async () => {
+                if (!confirm('¿Eliminar este evento del carrusel?')) return;
+                const r = await fetch('/api/admin/banners', { method: 'DELETE', headers: headers(), body: JSON.stringify({ id: b.id }) });
+                const d = await r.json();
+                if (!r.ok) setError(d.error || 'No se pudo eliminar');
+                else { setNotice('Evento eliminado'); refresh(); }
+              }}>Eliminar evento</button>
+            </div>
+          ))}
+          {!banners.length && <p className="muted">Todavía no publicaste eventos.</p>}
+        </section>
       )}
 
       {tab === 'deposits' &&
