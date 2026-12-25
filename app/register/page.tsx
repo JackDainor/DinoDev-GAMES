@@ -39,7 +39,7 @@ export default function RegisterPage() {
   return (
     <main className="wrap">
       <form className="form-card" onSubmit={onSubmit}>
-        <h1>Crear cuenta</h1>
+        <div className="auth-brand"><img src="/firetop-logo.svg" alt="FireTop" /><strong>FireTop</strong><small>FREE FIRE DIAMONDS</small></div><h1>Crear cuenta</h1>
         {error && <div className="alert error">{error}</div>}
         <label>
           Correo
