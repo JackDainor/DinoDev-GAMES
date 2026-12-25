@@ -65,6 +65,7 @@ function saveQrMap(map: Record<string, any>) {
 }
 
 export default function Home() {
+  const [banners, setBanners] = useState<any[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [floatMessageIndex, setFloatMessageIndex] = useState(0);
   const floatMessages = ['¿Tu recarga no llega?', '¿Necesitas ayuda?', 'Soporte disponible'];
@@ -103,6 +104,10 @@ export default function Home() {
       : '';
   const publicPix =
     typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_PIX_KEY_BR || '' : '';
+
+  useEffect(() => {
+    fetch('/api/banners', { cache: 'no-store' }).then((r) => r.json()).then((d) => setBanners(d.banners || [])).catch(() => {});
+  }, []);
 
   useEffect(() => {
     setQrMap(loadQrMap());
@@ -691,11 +696,18 @@ export default function Home() {
         <div className="hero-trust"><span>✓ Pago verificado</span><span>✓ Atención humana</span><span>✓ Historial de pedidos</span></div>
       </section>
       <section className="event-section" aria-label="Eventos y novedades">
-        <div className="section-heading"><div><small>FIRETOP NEWS</small><h2>Eventos y novedades</h2></div><span className="event-count">01 / 03</span></div>
+        <div className="section-heading"><div><small>FIRETOP NEWS</small><h2>Eventos y novedades</h2></div><span className="event-count">{banners.length ? `01 / ${String(banners.length).padStart(2, '0')}` : '01 / 03'}</span></div>
         <div className="event-track">
-          <article className="event-slide event-one"><img src="/free-fire.jpg" alt="Free Fire" /><div><span className="event-tag">DESTACADO</span><h3>¡Prepárate para la batalla!</h3><p>Recarga diamantes para tus próximas recompensas.</p><a href="#recargar">Ver paquetes <b>→</b></a></div></article>
-          <article className="event-slide event-two"><div><span className="event-tag">NOVEDADES</span><h3>Tu próximo pase empieza aquí.</h3><p>Mantente atento a las promociones y eventos especiales.</p><a href="#recargar">Recargar ahora <b>→</b></a></div></article>
-          <article className="event-slide event-three"><div><span className="event-tag">FIRETOP</span><h3>Más diamantes. Más posibilidades.</h3><p>Compra fácil desde Bolivia o Brasil.</p><a href="#recargar">Elegir paquete <b>→</b></a></div></article>
+          {banners.length ? banners.map((banner, index) => (
+            <article className={`event-slide ${['event-one', 'event-two', 'event-three'][index % 3]}`} key={banner.id}>
+              <img src={banner.image} alt={banner.title} />
+              <div><span className="event-tag">EVENTO FREE FIRE</span><h3>{banner.title}</h3><p>{banner.description}</p><a href="#recargar">Ver paquetes <b>→</b></a></div>
+            </article>
+          )) : <>
+            <article className="event-slide event-one"><img src="/free-fire.jpg" alt="Free Fire" /><div><span className="event-tag">DESTACADO</span><h3>¡Prepárate para la batalla!</h3><p>Recarga diamantes para tus próximas recompensas.</p><a href="#recargar">Ver paquetes <b>→</b></a></div></article>
+            <article className="event-slide event-two"><div><span className="event-tag">NOVEDADES</span><h3>Tu próximo pase empieza aquí.</h3><p>Mantente atento a las promociones y eventos especiales.</p><a href="#recargar">Recargar ahora <b>→</b></a></div></article>
+            <article className="event-slide event-three"><div><span className="event-tag">FIRETOP</span><h3>Más diamantes. Más posibilidades.</h3><p>Compra fácil desde Bolivia o Brasil.</p><a href="#recargar">Elegir paquete <b>→</b></a></div></article>
+          </>}
         </div>
       </section>
 
