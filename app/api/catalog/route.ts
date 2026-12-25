@@ -110,51 +110,16 @@ export async function GET(req: NextRequest) {
 
     /* ───────── Lista de juegos ───────── */
     if (sp.get('list') === 'games') {
-      let all = await getBigCategories();
-
-      const enabled = (settings.enabledBigCategoryIds || []).map(Number);
-      if (enabled.length > 0) {
-        const allow = new Set(enabled);
-        const filtered = all.filter((c: any) => allow.has(Number(c.id)));
-        all = filtered.length ? filtered : all;
-      }
-
-      // Oculta juegos que no tengan ningún servidor para Bolivia / Brasil
-      // (solo si el admin eligió una lista corta de juegos).
-      if (enabled.length > 0 && all.length <= 15) {
-        const checks = await Promise.all(
-          all.map(async (c: any) => {
-            try {
-              const r = await allowedRegions(
-                Number(c.id),
-                String(c.name || c.title || '')
-              );
-              return r.allowed.length > 0;
-            } catch {
-              return true; // ante duda, no ocultar
-            }
-          })
-        );
-        const kept = all.filter((_: any, i: number) => checks[i]);
-        all = kept.length ? kept : all;
-      }
-
-      const games = all
-        .map((c: any) => {
-          const id = Number(c.id);
-          if (!Number.isFinite(id) || id <= 0) return null;
-          const name = String(c.name || c.title || `Game ${id}`);
-          const slug = slugify(name);
-          return {
-            slug,
-            name,
-            short: name.slice(0, 4).toUpperCase(),
-            bigCategoryId: id,
-            cover: `/${slug}.jpg`,
-            coverLocal: `/${slug}.jpg`,
-          };
-        })
-        .filter(Boolean);
+      // FireTop vende exclusivamente Free Fire. No consultamos el listado
+      // global de juegos ni recorremos categorías de otros títulos.
+      const games = [{
+        slug: 'free-fire',
+        name: 'Free Fire',
+        short: 'FREE',
+        bigCategoryId: 2,
+        cover: '/free-fire.jpg',
+        coverLocal: '/free-fire.jpg',
+      }];
 
       return NextResponse.json(
         {
@@ -177,8 +142,12 @@ export async function GET(req: NextRequest) {
     if (!bigId) {
       return NextResponse.json({ error: 'Falta bigCategoryId' }, { status: 400 });
     }
+    // Bloquea llamadas directas al catálogo de cualquier otro juego.
+    if (bigId !== 2) {
+      return NextResponse.json({ error: 'FireTop solo ofrece recargas de Free Fire.' }, { status: 404 });
+    }
 
-    const { allowed, excluded } = await allowedRegions(bigId);
+    const { allowed, excluded } = await allowedRegions(bigId, 'Free Fire');
     if (!allowed.length) {
       return NextResponse.json(
         {
@@ -226,11 +195,13 @@ export async function GET(req: NextRequest) {
         let cost = p.listPrice;
         const cached = priceCache.get(p.id);
         if (cached && Date.now() - cached.at < TTL) cost = cached.price;
-        else {
+        // Shop2TopUp ya entrega list_price en el catálogo: no hacemos otra
+        // petición por paquete salvo que realmente falte un precio válido.
+        else if (!Number.isFinite(cost) || cost <= 0) {
           try {
             const q = await s2t(`/catalog/subcategory/${p.id}/price`);
-            const fresh = Number(q?.unit_price ?? q?.price?.unit_price ?? p.listPrice ?? 0);
-            if (Number.isFinite(fresh) && fresh >= 0) {
+            const fresh = Number(q?.unit_price ?? q?.price?.unit_price ?? 0);
+            if (Number.isFinite(fresh) && fresh > 0) {
               cost = fresh;
               priceCache.set(p.id, { at: Date.now(), price: fresh });
             }
