@@ -128,7 +128,7 @@ export async function GET(req: NextRequest) {
             rateBo: settings.rateBo,
             rateBr: settings.rateBr,
             markupUsd: settings.markupUsd,
-            enabledCount: enabled.length,
+            enabledCount: 1,
           },
           games,
         },
