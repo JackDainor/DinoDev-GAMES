@@ -127,7 +127,7 @@ export default function AdminPage() {
         const r = await fetch('/api/admin/catalog', { headers: { 'x-admin-secret': secret.trim() } });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error);
-        const ffCategories = (d.categories || []).filter((c: any) => /free\\s*fire/i.test(String(c.name || '')));
+        const ffCategories = (d.categories || []).filter((c: any) => /free\s*fire/i.test(String(c.name || '')));
         setCategories(ffCategories);
         const ffIds = new Set(ffCategories.map((c: any) => Number(c.id)));
         setEnabledIds((d.enabledIds || []).filter((id: number) => ffIds.has(Number(id))));
