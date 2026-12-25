@@ -194,12 +194,7 @@ export async function GET(req: NextRequest) {
         if (!Number.isFinite(p.id) || p.id <= 0) return false;
         const t = p.productType;
         return (
-          t === 'topup' ||
-          t === 'voucher' ||
-          t === 'gift' ||
-          t === 'giftcard' ||
-          t === 'gift_card' ||
-          t === ''
+          t === 'topup' || t === ''
         );
       });
 
