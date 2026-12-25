@@ -262,3 +262,5 @@ input,select,textarea{background:#0c1017;border-color:#303643}
 .admin-tabs .btn,.admin-top .btn{border-radius:10px}
 .badge.ok{background:rgba(255,176,46,.15);color:#ffbd45}
 @media(max-width:700px){.wrap{padding-left:13px;padding-right:13px}.topbar{margin:0 -13px;padding:10px 13px}.top-links .btn{padding:8px;font-size:.72rem}.hero{padding:25px 15px 22px;border-radius:19px}.hero-trust{gap:9px;font-size:.65rem}.event-slide{flex-basis:86vw;min-height:178px}.how-grid{grid-template-columns:repeat(2,1fr)}.bottom-nav a{min-width:48px}.float-copy{font-size:.69rem}.products{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.auth-brand{display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:10px}.auth-brand img{width:68px;height:68px;object-fit:contain}.auth-brand strong{font-size:1.4rem;letter-spacing:.04em}.auth-brand small{font-size:.62rem;font-weight:900;letter-spacing:.16em;color:#ffb02e}
