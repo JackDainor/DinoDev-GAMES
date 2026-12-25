@@ -1,23 +1,23 @@
 {
-  "name": "Dino Games",
-  "short_name": "Dino Games",
-  "description": "Recargas Free Fire y más para Bolivia y Brasil. Gana DinoCoin en cada recarga.",
+  "name": "FireTop",
+  "short_name": "FireTop",
+  "description": "Recargas de diamantes Free Fire en Bolivia y Brasil.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#06140c",
-  "theme_color": "#39ff78",
+  "background_color": "#090b10",
+  "theme_color": "#ff9f2e",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/logo.png",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "/firetop-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     },
     {
-      "src": "/logo.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "/firetop-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
