@@ -2,22 +2,22 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Dino Games — Recargas',
-  description: 'Recargas de juegos online · Bolivia y Brasil',
+  title: 'FireTop — Recargas',
+  description: 'Recargas de diamantes Free Fire en Bolivia y Brasil',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Dino Games',
+    title: 'FireTop',
   },
   icons: {
-    icon: '/logo.png',
-    apple: '/logo.png',
+    icon: '/firetop-logo.svg',
+    apple: '/firetop-logo.svg',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0a1f14',
+  themeColor: '#090b10',
   width: 'device-width',
   initialScale: 1,
 };

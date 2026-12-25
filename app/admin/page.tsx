@@ -127,8 +127,10 @@ export default function AdminPage() {
         const r = await fetch('/api/admin/catalog', { headers: { 'x-admin-secret': secret.trim() } });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error);
-        setCategories(d.categories || []);
-        setEnabledIds(d.enabledIds || []);
+        const ffCategories = (d.categories || []).filter((c: any) => /free\s*fire/i.test(String(c.name || '')));
+        setCategories(ffCategories);
+        const ffIds = new Set(ffCategories.map((c: any) => Number(c.id)));
+        setEnabledIds((d.enabledIds || []).filter((id: number) => ffIds.has(Number(id))));
         if (d.settings) {
           setRateBo(d.settings.rateBo);
           setRateBr(d.settings.rateBr);
@@ -208,8 +210,8 @@ export default function AdminPage() {
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="Dino Games" onError={(e) => { (e.target as HTMLImageElement).src = '/logo.svg'; }} />
-          <h1 style={{ margin: 0 }}>Dino Games Admin</h1>
+          <img src="/firetop-logo.svg" alt="FireTop" onError={(e) => { (e.target as HTMLImageElement).src = '/logo.svg'; }} />
+          <h1 style={{ margin: 0 }}>FireTop Admin</h1>
           <p className="muted" style={{ margin: 0 }}>
             Ingresa la contraseña de operador (<code>OPERATOR_SECRET</code> en Vercel).
           </p>
@@ -230,7 +232,7 @@ export default function AdminPage() {
 
   const tabLabel: Record<Tab, string> = {
     orders: 'Pedidos',
-    catalog: 'Juegos / Gift cards',
+    catalog: 'Catálogo Free Fire',
     rates: 'Precios USD / TC',
     users: 'Usuarios / saldo',
     deposits: 'Depósitos USDT',
@@ -244,9 +246,9 @@ export default function AdminPage() {
             ☰ Menú
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" onError={(e) => { (e.target as HTMLImageElement).src = '/logo.svg'; }} />
+          <img src="/firetop-logo.svg" alt="" onError={(e) => { (e.target as HTMLImageElement).src = '/logo.svg'; }} />
           <div>
-            <strong>Dino Games Admin</strong>
+            <strong>FireTop Admin</strong>
             <div className="muted" style={{ fontSize: 12 }}>
               {tabLabel[tab]}
             </div>
@@ -330,7 +332,7 @@ export default function AdminPage() {
               </div>
               <div className="muted">
                 {o.pay_method === 'dinocoin'
-                  ? `🪙 ${o.dc_cost} DinoCoin · costo S2T USD ${Number(o.cost_usd || 0).toFixed(2)}`
+                  ? `🪙 ${o.dc_cost} FireCoins · costo S2T USD ${Number(o.cost_usd || 0).toFixed(2)}`
                   : `${o.local_currency} ${o.local_amount} · USD ${o.price_usd}`}
               </div>
               <small className="muted">{o.id}</small>
@@ -559,20 +561,20 @@ export default function AdminPage() {
               });
               const d = await r.json();
               if (!r.ok) setError(d.error);
-              else setNotice('DinoCoin guardado');
+              else setNotice('FireCoins guardado');
             }}
           >
-            <h2>🪙 DinoCoin</h2>
+            <h2>🪙 FireCoins</h2>
             <p className="muted">
               Ganan: ganancia del pedido × % compartido ÷ valor del DC. Canjean: costo S2T × (1 + recargo) ÷ valor del DC.
               Mientras el % compartido sea ≤ 100 % y el recargo ≥ 0, nunca pierdes.
             </p>
             <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <input type="checkbox" checked={dcEnabled} onChange={(e) => setDcEnabled(e.target.checked)} />
-              DinoCoin activado
+              FireCoins activado
             </label>
             <label>
-              Valor de 1 DinoCoin (USD)
+              Valor de 1 FireCoins (USD)
               <input type="number" step="0.001" min={0.001} max={1} value={dcValueUsd} onChange={(e) => setDcValueUsd(Number(e.target.value))} />
             </label>
             <label>
@@ -584,7 +586,7 @@ export default function AdminPage() {
               <input type="number" step="0.05" min={0} max={5} value={dcRedeemMarkup} onChange={(e) => setDcRedeemMarkup(Number(e.target.value))} />
             </label>
             <button type="submit" className="btn primary">
-              Guardar DinoCoin
+              Guardar FireCoins
             </button>
           </form>
 
@@ -795,13 +797,13 @@ export default function AdminPage() {
               const d = await r.json();
               if (!r.ok) setError(d.error);
               else {
-                setNotice(`DinoCoin actualizado. Nuevo saldo: ${d.user?.dinocoin} DC`);
+                setNotice(`FireCoins actualizado. Nuevo saldo: ${d.user?.dinocoin} DC`);
                 setDcAmt('');
                 refresh();
               }
             }}
           >
-            <h2>🪙 Dar / quitar DinoCoin</h2>
+            <h2>🪙 Dar / quitar FireCoins</h2>
             <select value={dcUserId} onChange={(e) => setDcUserId(e.target.value)} required>
               <option value="">Usuario…</option>
               {users.map((u) => (
@@ -824,7 +826,7 @@ export default function AdminPage() {
                 {u.email} · {u.whatsapp || '—'}
               </div>
               <div className="price-usd">{Number(u.balance_usd).toFixed(4)} USD</div>
-              <div className="muted">🪙 {Number(u.dinocoin || 0).toLocaleString('es-BO')} DinoCoin</div>
+              <div className="muted">🪙 {Number(u.dinocoin || 0).toLocaleString('es-BO')} FireCoins</div>
             </div>
           ))}
         </div>

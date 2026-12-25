@@ -34,7 +34,7 @@ const STATUS: Record<string, string> = {
 
 const WA = '5511966019490';
 const JACK_WA = '59163614354';
-const JACK_MSG = 'Hola Jack Dainor, quisiera un sitio web igual al de Dino Games';
+const JACK_MSG = 'Hola Jack Dainor, quisiera un sitio web igual al de FireTop';
 
 // Binance Pay (public)
 const BINANCE_UID = '1075673223';
@@ -66,6 +66,9 @@ function saveQrMap(map: Record<string, any>) {
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [floatMessageIndex, setFloatMessageIndex] = useState(0);
+  const floatMessages = ['¿Tu recarga no llega?', '¿Necesitas ayuda?', 'Soporte disponible'];
+  useEffect(() => { const timer = setInterval(() => setFloatMessageIndex((v) => (v + 1) % 3), 3000); return () => clearInterval(timer); }, []);
   const [user, setUser] = useState<any>(null);
   const [games, setGames] = useState<Game[]>([]);
   const [game, setGame] = useState<Game | null>(null);
@@ -122,11 +125,12 @@ export default function Home() {
           throw new Error('Respuesta inválida del catálogo');
         }
         if (!r.ok) throw new Error(d.error || `No se pudo cargar juegos (${r.status})`);
-        if (d.games?.length) {
-          setGames(d.games);
-          setGame(d.games[0]);
+        const freeFireGames = (d.games || []).filter((item: Game) => /free\s*fire/i.test(item.name));
+        if (freeFireGames.length) {
+          setGames(freeFireGames);
+          setGame(freeFireGames[0]);
         } else {
-          setError('No hay juegos activos. En /admin → Juegos, marca algunos y guarda.');
+          setError('Free Fire no está activo. En el administrador, activa el catálogo de Free Fire.');
         }
       } catch (e: any) {
         setError(e.message || 'Error cargando juegos');
@@ -396,7 +400,7 @@ export default function Home() {
       `🆔 ID Jugador: ${o.player_id || '—'}\n` +
       `👤 Nick: ${o.player_name || '—'}\n` +
       (o.pay_method === 'dinocoin' && o.dc_cost
-        ? `🪙 Pagado con: ${o.dc_cost} DinoCoin\n`
+        ? `🪙 Pagado con: ${o.dc_cost} FireCoins\n`
         : `💰 Monto: ${o.local_currency || ''} ${o.local_amount || ''} · USD ${o.price_usd || ''}\n`) +
       `📅 Fecha: ${fecha}\n` +
       `✅ Estado: ¡Entregado con éxito!\n` +
@@ -418,7 +422,7 @@ export default function Home() {
     if (o.status !== 'pending_payment') {
       if (o.status === 'awaiting_confirmation') {
         if (o.pay_method === 'dinocoin') {
-          return <p className="muted">🪙 Pagado con DinoCoin. El admin enviará tu recarga pronto.</p>;
+          return <p className="muted">🪙 Pagado con FireCoins. El admin enviará tu recarga pronto.</p>;
         }
         return <p className="muted">Verificando pago… El admin confirmará pronto.</p>;
       }
@@ -581,16 +585,16 @@ export default function Home() {
           ☰ Menú
         </button>
         <a className="brand" href="/">
-          <img src="/logo.png" alt="Dino Games" />
+          <img src="/firetop-logo.svg" alt="FireTop" />
           <span>
-            Dino <span style={{ color: 'var(--accent)' }}>Games</span>
-            <small>RECARGAS ONLINE</small>
+            Fire<span style={{ color: 'var(--accent)' }}>Top</span>
+            <small>FREE FIRE DIAMONDS</small>
           </span>
         </a>
         <div className="top-links">
           {user ? (
             <>
-              <a className="btn" href="/dinocoin" title="Mis DinoCoin">
+              <a className="btn" href="/dinocoin" title="Mis FireCoins">
                 🪙 {Number(user.dinocoin || 0).toLocaleString('es-BO')}
               </a>
               <a className="btn" href="/cuenta">
@@ -609,10 +613,11 @@ export default function Home() {
           )}
         </div>
       </header>
+      <div className="announcement"><span>🔥</span> Plataforma especializada en diamantes Free Fire <b>·</b> Bolivia 🇧🇴 y Brasil 🇧🇷</div>
 
       {!user && (
         <div className="alert ok" style={{ marginTop: 8, fontSize: '0.9rem' }}>
-          🪙 Regístrate gratis y gana <strong>DinoCoin</strong> en cada recarga para canjear por diamantes.{' '}
+          🪙 Regístrate gratis y gana <strong>FireCoins</strong> en cada recarga para canjear por diamantes.{' '}
           <a href="/register">
             <strong>Crear cuenta</strong>
           </a>
@@ -627,7 +632,7 @@ export default function Home() {
         <>
           <div className="drawer-backdrop" onClick={() => setMenuOpen(false)} />
           <aside className="drawer">
-            <strong style={{ marginBottom: 8 }}>Dino Games</strong>
+            <strong style={{ marginBottom: 8 }}>FireTop</strong>
             <a href="/" onClick={() => setMenuOpen(false)}>
               🏠 Inicio
             </a>
@@ -646,7 +651,7 @@ export default function Home() {
                   👤 Mi cuenta
                 </a>
                 <a href="/dinocoin" onClick={() => setMenuOpen(false)}>
-                  🪙 Mis DinoCoin
+                  🪙 Mis FireCoins
                 </a>
                 <a href="/billetera" onClick={() => setMenuOpen(false)}>
                   💳 Mi billetera
@@ -678,13 +683,20 @@ export default function Home() {
       )}
 
       <section className="hero">
-        <img className="hero-logo" src="/logo.png" alt="Dino Games" />
-        <h1>
-          Juega más.
-          <br />
-          <span style={{ color: 'var(--accent)' }}>Paga sin complicaciones.</span>
-        </h1>
-        <p>Recargas y gift cards para Bolivia y Brasil. Gana DinoCoin en cada recarga.</p>
+        <div className="hero-kicker"><span className="live-dot" /> RECARGAS FREE FIRE · BOLIVIA Y BRASIL</div>
+        <img className="hero-logo" src="/firetop-logo.svg" alt="FireTop" />
+        <h1>Domina la partida.<br /><span>Recarga tus diamantes.</span></h1>
+        <p>Elige tu paquete, ingresa tu ID y recibe tus diamantes. Sin entregar tu contraseña.</p>
+        <a className="btn primary hero-cta" href="#recargar">⚡ RECARGAR AHORA</a>
+        <div className="hero-trust"><span>✓ Pago verificado</span><span>✓ Atención humana</span><span>✓ Historial de pedidos</span></div>
+      </section>
+      <section className="event-section" aria-label="Eventos y novedades">
+        <div className="section-heading"><div><small>FIRETOP NEWS</small><h2>Eventos y novedades</h2></div><span className="event-count">01 / 03</span></div>
+        <div className="event-track">
+          <article className="event-slide event-one"><img src="/free-fire.jpg" alt="Free Fire" /><div><span className="event-tag">DESTACADO</span><h3>¡Prepárate para la batalla!</h3><p>Recarga diamantes para tus próximas recompensas.</p><a href="#recargar">Ver paquetes <b>→</b></a></div></article>
+          <article className="event-slide event-two"><div><span className="event-tag">NOVEDADES</span><h3>Tu próximo pase empieza aquí.</h3><p>Mantente atento a las promociones y eventos especiales.</p><a href="#recargar">Recargar ahora <b>→</b></a></div></article>
+          <article className="event-slide event-three"><div><span className="event-tag">FIRETOP</span><h3>Más diamantes. Más posibilidades.</h3><p>Compra fácil desde Bolivia o Brasil.</p><a href="#recargar">Elegir paquete <b>→</b></a></div></article>
+        </div>
       </section>
 
       <section id="recargar">
@@ -874,7 +886,7 @@ export default function Home() {
                           disabled={!need}
                           style={{ textAlign: 'left', opacity: need ? 1 : 0.5 }}
                         >
-                          🪙 DinoCoin · {need ? `${need.toLocaleString('es-BO')} DC` : 'no disponible'}
+                          🪙 FireCoins · {need ? `${need.toLocaleString('es-BO')} DC` : 'no disponible'}
                           <small style={{ display: 'block', opacity: 0.8 }}>
                             Tienes {have.toLocaleString('es-BO')} DC
                             {need > 0 && !enough ? ` · te faltan ${(need - have).toLocaleString('es-BO')}` : ''}
@@ -888,7 +900,7 @@ export default function Home() {
                       href="/login"
                       style={{ textAlign: 'left', textDecoration: 'none', opacity: 0.9 }}
                     >
-                      🪙 DinoCoin · inicia sesión para usar tus puntos
+                      🪙 FireCoins · inicia sesión para usar tus puntos
                     </a>
                   )}
 
@@ -907,13 +919,13 @@ export default function Home() {
                 {payOption !== 'dinocoin' && !!product.dcEarn && product.dcEarn > 0 && (
                   <p className="muted" style={{ marginTop: 8 }}>
                     {user
-                      ? `Ganarás +${product.dcEarn} DinoCoin cuando se complete la recarga.`
-                      : `Con cuenta ganarías +${product.dcEarn} DinoCoin en esta recarga.`}
+                      ? `Ganarás +${product.dcEarn} FireCoins cuando se complete la recarga.`
+                      : `Con cuenta ganarías +${product.dcEarn} FireCoins en esta recarga.`}
                   </p>
                 )}
                 {payOption === 'dinocoin' && (
                   <p className="muted" style={{ marginTop: 8 }}>
-                    Los pedidos pagados con DinoCoin no suman DinoCoin nuevos.
+                    Los pedidos pagados con FireCoins no suman FireCoins nuevos.
                   </p>
                 )}
 
@@ -930,7 +942,7 @@ export default function Home() {
                   onClick={() => {
                     if (payOption === 'dinocoin') {
                       const ok = window.confirm(
-                        `¿Canjear ${Number(product.dcCost).toLocaleString('es-BO')} DinoCoin por ${product.name}?`
+                        `¿Canjear ${Number(product.dcCost).toLocaleString('es-BO')} FireCoins por ${product.name}?`
                       );
                       if (!ok) return;
                     }
@@ -941,7 +953,7 @@ export default function Home() {
                   {busy && busyLabel.includes('orden')
                     ? 'Creando…'
                     : payOption === 'dinocoin'
-                      ? 'Canjear con DinoCoin'
+                      ? 'Canjear con FireCoins'
                       : payOption === 'wallet'
                         ? 'Pagar con billetera'
                         : 'Continuar con QR'}
@@ -980,24 +992,14 @@ export default function Home() {
         {!hist.length && <p className="muted">Sin pedidos aún.</p>}
       </section>
 
-      <section className="panel" id="como">
-        <h2>Cómo funciona</h2>
-        <ol className="steps">
-          <li>1. Elige juego / gift card y región.</li>
-          <li>2. Completa los datos que pide el producto.</li>
-          <li>3. Elige cómo pagar: QR Bolivia, Pix Brasil o tus DinoCoin.</li>
-          <li>
-            4. Sube el comprobante y pulsa <strong>Ya pagué</strong>.
-          </li>
-          <li>5. El admin verifica y completa la recarga.</li>
-          <li>6. Con cuenta, cada recarga completada te da DinoCoin para canjear por diamantes.</li>
-        </ol>
-      </section>
+      <section className="panel how-panel" id="como"><h2>¿Cómo funciona FireTop?</h2><div className="how-grid"><div><b>01</b><strong>Elige tu paquete</strong><p>Selecciona la cantidad de diamantes y tu país.</p></div><div><b>02</b><strong>Ingresa tu ID</strong><p>Escribe tu ID de jugador y verifica los datos.</p></div><div><b>03</b><strong>Realiza el pago</strong><p>Paga con QR Bolivia o Pix Brasil y envía el comprobante.</p></div><div><b>04</b><strong>Recibe tus diamantes</strong><p>Verificamos el pago y procesamos tu recarga.</p></div></div></section>
+      <section className="panel faq-panel" id="faq"><h2>Preguntas frecuentes</h2><details><summary>¿Qué necesito para recargar?</summary><p>Solo necesitas tu ID de jugador de Free Fire y seleccionar el paquete. Nunca te pediremos tu contraseña.</p></details><details><summary>¿Cuánto tarda en llegar mi recarga?</summary><p>El tiempo depende de la verificación del pago y del proveedor. Puedes consultar el estado desde Historial de transacciones.</p></details><details><summary>¿Qué métodos de pago aceptan?</summary><p>QR para Bolivia y Pix para Brasil. Las opciones disponibles aparecen al crear tu pedido.</p></details><details><summary>¿Cómo consulto mi pedido?</summary><p>Entra en Historial de transacciones o inicia sesión para revisar tus compras.</p></details><details><summary>¿Qué hago si mis diamantes no llegan?</summary><p>Contacta al soporte por WhatsApp e indica el número de tu pedido.</p></details><details><summary>¿Debo compartir mi contraseña?</summary><p>No. FireTop solo necesita los datos solicitados por el proveedor, nunca tu contraseña.</p></details></section>
 
+      <nav className="bottom-nav" aria-label="Navegación principal"><a className="active" href="/">⌂<small>Inicio</small></a><a href="#recargar">💎<small>Recargar</small></a><a href="#historial">▤<small>Historial</small></a><a href={user ? "/cuenta" : "/login"}>♙<small>Mi cuenta</small></a><a href="#faq">ⓘ<small>Ayuda</small></a></nav>
       <footer className="footer">
-        <img src="/logo.png" alt="" width={40} height={40} style={{ borderRadius: '50%', marginBottom: 8 }} />
+        <img src="/firetop-logo.svg" alt="" width={40} height={40} style={{ borderRadius: '50%', marginBottom: 8 }} />
         <div>
-          <strong>Dino Games</strong>
+          <strong>FireTop</strong>
         </div>
         <div>Recargas · Bolivia · Brasil</div>
         <div style={{ marginTop: 8 }}>
@@ -1005,7 +1007,7 @@ export default function Home() {
             WhatsApp soporte
           </a>
         </div>
-        <div style={{ marginTop: 8 }}>© {new Date().getFullYear()} Dino Games</div>
+        <div style={{ marginTop: 8 }}>© {new Date().getFullYear()} FireTop</div>
         <div style={{ marginTop: 12 }}>
           Desarrollado por:{' '}
           <a
@@ -1022,11 +1024,12 @@ export default function Home() {
 
       <a
         className="wa-float"
-        href={`https://wa.me/${WA}?text=${encodeURIComponent('Hola Dino Games, necesito ayuda')}`}
+        href={`https://wa.me/${WA}?text=${encodeURIComponent('Hola FireTop, necesito ayuda')}`}
         target="_blank"
         rel="noreferrer"
         aria-label="WhatsApp"
       >
+        <span className="float-copy">{floatMessages[floatMessageIndex]}</span>
         <svg width="28" height="28" viewBox="0 0 32 32" fill="currentColor" aria-hidden>
           <path d="M16.01 3C9.39 3 4 8.39 4 15c0 2.11.55 4.09 1.51 5.82L4 29l8.36-1.46A11.9 11.9 0 0 0 16 27c6.63 0 12-5.37 12-12S22.63 3 16.01 3zm0 2c5.51 0 10 4.49 10 10s-4.49 10-10 10c-1.73 0-3.36-.44-4.78-1.22l-.34-.19-4.96.87.9-4.83-.22-.36A9.93 9.93 0 0 1 6 15c0-5.51 4.49-10 10.01-10zm5.56 14.42c-.24-.12-1.43-.7-1.65-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.93-1.19-.71-.63-1.19-1.42-1.33-1.66-.14-.24-.01-.37.11-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.48-.4-.41-.54-.42h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.69 2.58 4.1 3.62 2.41 1.04 2.41.69 2.84.66.43-.04 1.43-.58 1.63-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28z" />
         </svg>

@@ -32,13 +32,13 @@ export default function LoginPage() {
   return (
     <main className="wrap">
       <form className="form-card" onSubmit={onSubmit}>
-        <h1>Iniciar sesión</h1>
+        <div className="auth-brand"><img src="/firetop-logo.svg" alt="FireTop" /><strong>FireTop</strong><small>FREE FIRE DIAMONDS</small></div><h1>Iniciar sesión</h1>
         {error && <div className="alert error">{error}</div>}
         <label>Correo<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Contraseña<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         <button className="btn primary" type="submit" disabled={busy}>{busy ? '…' : 'Entrar'}</button>
         <a href="/register">Crear cuenta</a>
-        <a href="/">← Tienda</a>
+        <a href="/">← Volver a FireTop</a>
       </form>
     </main>
   );
