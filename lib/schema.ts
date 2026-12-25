@@ -40,6 +40,17 @@ async function runSchema() {
   `;
 
   await db`
+    CREATE TABLE IF NOT EXISTS firetop_banners (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      title text NOT NULL DEFAULT '',
+      description text NOT NULL DEFAULT '',
+      image_data text NOT NULL,
+      active boolean NOT NULL DEFAULT true,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
+
+  await db`
     CREATE TABLE IF NOT EXISTS payment_orders (
       id uuid PRIMARY KEY,
       status text NOT NULL DEFAULT 'pending_payment',
