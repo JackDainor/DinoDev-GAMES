@@ -219,7 +219,7 @@ export async function GET(req: NextRequest) {
 
     let priceCursor = 0;
     const products = new Array(raw.length);
-    async function priceWorker() {
+    const priceWorker = async () => {
       while (priceCursor < raw.length) {
         const index = priceCursor++;
         const p = raw[index];
@@ -256,7 +256,7 @@ export async function GET(req: NextRequest) {
           dcCost: dc.enabled ? dcCost(cost, dc) : 0,
         };
       }
-    }
+    };
     await Promise.all(Array.from({ length: Math.min(3, raw.length) }, () => priceWorker()));
 
     let requirements: any[] = [];
