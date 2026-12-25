@@ -45,10 +45,27 @@ async function safeSettings(): Promise<AppSettings> {
 const TTL = 10 * 60 * 1000;
 let bigCache: { at: number; data: any[] } | null = null;
 const regionCache = new Map<number, { at: number; allowed: AllowedRegion[]; excluded: string[] }>();
+const categoryCache = new Map<string, { at: number; data: any[] }>();
+const priceCache = new Map<number, { at: number; price: number }>();
+
+async function cachedList(key: string, loader: () => Promise<any[]>) {
+  const hit = categoryCache.get(key);
+  if (hit && Date.now() - hit.at < TTL) return hit.data;
+  try {
+    const data = await loader();
+    categoryCache.set(key, { at: Date.now(), data });
+    return data;
+  } catch (e) {
+    if (hit?.data?.length) return hit.data;
+    throw e;
+  }
+}
 
 async function getBigCategories(): Promise<any[]> {
   if (bigCache && Date.now() - bigCache.at < TTL) return bigCache.data;
-  let all = listOf(await s2t('/catalog/big-categories?for_ui=true'));
+  let all: any[] = [];
+  try { all = listOf(await s2t('/catalog/big-categories?for_ui=true')); }
+  catch (e) { if (bigCache?.data?.length) return bigCache.data; throw e; }
   if (!all.length) {
     try {
       all = listOf(await s2t('/catalog/big-categories'));
@@ -75,8 +92,8 @@ async function allowedRegions(bigId: number, name?: string) {
   const hit = regionCache.get(bigId);
   if (hit && Date.now() - hit.at < TTL) return hit;
   const gameName = name ?? (await bigName(bigId));
-  const categories = listOf(
-    await s2t(`/catalog/categories?bigCategoryId=${bigId}&for_ui=true`)
+  const categories = await cachedList(`regions:${bigId}`, async () =>
+    listOf(await s2t(`/catalog/categories?bigCategoryId=${bigId}&for_ui=true`))
   );
   const { allowed, excluded } = filterRegions(categories, isFreeFire(gameName, bigId));
   const entry = { at: Date.now(), allowed, excluded };
@@ -181,7 +198,9 @@ export async function GET(req: NextRequest) {
     const chosen =
       (regionId ? regions.find((r) => String(r.id) === String(regionId)) : null) || regions[0];
 
-    const pd = await s2t(`/catalog/subcategories?categoryId=${chosen.id}`);
+    const pd = await cachedList(`products:${chosen.id}`, async () =>
+      listOf(await s2t(`/catalog/subcategories?categoryId=${chosen.id}`))
+    );
     const raw = listOf(pd)
       .map((p: any) => ({
         id: Number(p.id),
@@ -198,18 +217,30 @@ export async function GET(req: NextRequest) {
         );
       });
 
-    const products = await Promise.all(
-      raw.map(async (p: any) => {
+    let priceCursor = 0;
+    const products = new Array(raw.length);
+    async function priceWorker() {
+      while (priceCursor < raw.length) {
+        const index = priceCursor++;
+        const p = raw[index];
         let cost = p.listPrice;
-        try {
-          const q = await s2t(`/catalog/subcategory/${p.id}/price`);
-          cost = Number(q?.unit_price ?? q?.price?.unit_price ?? p.listPrice ?? 0);
-        } catch {
-          /* */
+        const cached = priceCache.get(p.id);
+        if (cached && Date.now() - cached.at < TTL) cost = cached.price;
+        else {
+          try {
+            const q = await s2t(`/catalog/subcategory/${p.id}/price`);
+            const fresh = Number(q?.unit_price ?? q?.price?.unit_price ?? p.listPrice ?? 0);
+            if (Number.isFinite(fresh) && fresh >= 0) {
+              cost = fresh;
+              priceCache.set(p.id, { at: Date.now(), price: fresh });
+            }
+          } catch {
+            if (cached) cost = cached.price;
+          }
         }
         const priceUsd = sellPriceUsd(cost, settings.markupUsd, p.id, settings.priceOverrides);
         const local = localFromUsd(priceUsd, market, settings.rateBo, settings.rateBr);
-        return {
+        products[index] = {
           id: p.id,
           name: p.name,
           description: p.description,
@@ -224,13 +255,16 @@ export async function GET(req: NextRequest) {
           dcEarn: dcEarn(priceUsd, cost, dc),
           dcCost: dc.enabled ? dcCost(cost, dc) : 0,
         };
-      })
-    );
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, raw.length) }, () => priceWorker()));
 
     let requirements: any[] = [];
     try {
-      const rd = await s2t(`/catalog/category/${chosen.id}/requirements`);
-      requirements = listOf(rd).map((r: any) => ({
+      const rd = await cachedList(`requirements:${chosen.id}`, async () =>
+        listOf(await s2t(`/catalog/category/${chosen.id}/requirements`))
+      );
+      requirements = rd.map((r: any) => ({
         field_name: String(r.field_name || r.name || r.field || r.key || 'player_id'),
         label: String(r.label || r.title || r.field_name || r.name || 'Campo'),
         data_type: String(r.data_type || r.type || 'text'),
