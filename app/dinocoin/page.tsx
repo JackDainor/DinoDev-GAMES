@@ -9,7 +9,7 @@ const KIND: Record<string, string> = {
   admin: 'Ajuste',
 };
 
-export default function DinoCoinPage() {
+export default function FireCoinsPage() {
   const router = useRouter();
   const [balance, setBalance] = useState<number | null>(null);
   const [enabled, setEnabled] = useState(true);
@@ -49,7 +49,7 @@ export default function DinoCoinPage() {
         <a href="/cuenta">Mi cuenta</a>
         <a href="/billetera">Mi billetera</a>
       </p>
-      <h1>🪙 Mis DinoCoin</h1>
+      <h1>🪙 Mis FireCoins</h1>
       {err && <div className="alert error">{err}</div>}
 
       <section className="panel">
@@ -58,7 +58,7 @@ export default function DinoCoinPage() {
           {(balance || 0).toLocaleString('es-BO')} DC
         </p>
         {!enabled && (
-          <div className="alert error">El sistema DinoCoin está pausado por ahora.</div>
+          <div className="alert error">El sistema FireCoins está pausado por ahora.</div>
         )}
         <a className="btn primary" href="/#recargar">
           Canjear por diamantes
@@ -69,12 +69,12 @@ export default function DinoCoinPage() {
         <h2>¿Cómo funciona?</h2>
         <ol className="steps">
           <li>1. Recarga con QR o billetera estando con tu sesión iniciada.</li>
-          <li>2. Cuando tu recarga se completa, se acreditan tus DinoCoin.</li>
-          <li>3. En la tienda elige <strong>Pagar con DinoCoin</strong> y canjea el pack.</li>
+          <li>2. Cuando tu recarga se completa, se acreditan tus FireCoins.</li>
+          <li>3. En la tienda elige <strong>Pagar con FireCoins</strong> y canjea el pack.</li>
         </ol>
         <p className="muted">
-          Cada pack muestra cuántos DinoCoin ganas (+N 🪙) y cuántos necesitas para canjearlo.
-          Los pedidos pagados con DinoCoin no generan DinoCoin nuevos.
+          Cada pack muestra cuántos FireCoins ganas (+N 🪙) y cuántos necesitas para canjearlo.
+          Los pedidos pagados con FireCoins no generan FireCoins nuevos.
         </p>
       </section>
 
